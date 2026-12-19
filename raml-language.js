@@ -4,6 +4,7 @@ Object.assign(D,{"Raml":"Ƙasa","Traditional casting":"Zuba ƙasa ta gargajiya",
 Object.assign(D,{"Past casts":"Zubin baya","Key figures":"Muhimman Taurari","Awtad":"Autadu","Awtad chart":"Ƙasar Autadu","Complete Awtad chart":"Kammala ƙasar Autadu","Return to first chart":"Koma ƙasar farko","Sidiku present":"Akwai Sidiku","Light theme":"Yanayi mai haske","Dark theme":"Yanayi mai duhu"});
 Object.assign(D,{"Details":"Bayani","Press again to exit":"Sake dannawa don fita"});
 Object.assign(D,{"Manage":"Sarrafa","Done":"An gama","Delete":"Goge","This cast was not saved.":"Ba a adana wannan ƙasa ba.","Chart view":"Duba ƙasa"});
+Object.assign(D,{"No matching casts":"Babu ƙasar da ta dace da binciken.","No saved casts":"Babu ƙasar da aka adana."});
 const KEY="raml-ui-language-v1";let lang="ha";try{if((localStorage.getItem(KEY)??localStorage.getItem("raml-language"))==="en")lang="en";}catch{}
 const own=(x)=>Object.prototype.hasOwnProperty.call(D,x);
 function tr(s){
