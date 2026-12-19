@@ -5,6 +5,7 @@ Object.assign(D,{"Past casts":"Zubin baya","Key figures":"Muhimman Taurari","Awt
 Object.assign(D,{"Details":"Bayani","Press again to exit":"Sake dannawa don fita"});
 Object.assign(D,{"Manage":"Sarrafa","Done":"An gama","Delete":"Goge","This cast was not saved.":"Ba a adana wannan ƙasa ba.","Chart view":"Duba ƙasa"});
 Object.assign(D,{"No matching casts":"Babu ƙasar da ta dace da binciken.","No saved casts":"Babu ƙasar da aka adana."});
+Object.assign(D,{"Appearance":"Yanayin allo"});
 const KEY="raml-ui-language-v1";let lang="ha";try{if((localStorage.getItem(KEY)??localStorage.getItem("raml-language"))==="en")lang="en";}catch{}
 const own=(x)=>Object.prototype.hasOwnProperty.call(D,x);
 function tr(s){
