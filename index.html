@@ -482,7 +482,6 @@ function referenceStrip(h,hidden,n,damir){
  const anchor=n||1, {refs}=kasaRefs(h,hidden,anchor);
  const terminal=damirTraceEndpoint(damir);
  refs.push({id:"damir",label:"الضمير",positions:terminal?[terminal]:[],hidden:[]});
- const maklub=madlubRef(h,hidden,anchor);refs.push({...maklub,id:"maklub",label:"المقلوب"});
  for(const [id,label] of [["sharaf","الشرف"],["hubut","الهبوط"]])refs.push({id,label,pending:true,positions:[],hidden:[]});
  const strip=el("div",undefined,"kasa-reference-strip");
  strip.setAttribute("data-no-i18n","");
