@@ -390,7 +390,7 @@ function explorerFacts(h,hidden,selected){
  const extra=["نار النار","هواء الهواء","ماء الماء","تراب التراب"].map((name,e)=>{const houses=[1,5,9,13].map(n=>n+e);const figure=houses.map(n=>h[n][e]);return {name,houses,element:e,figure,visible:targets(figure,h),hidden:targets(figure,hidden)}});
  return {relations,extra};
 }
-let explorerChart=null, explorerHidden=null, explorerFocus=0;
+let explorerChart=null, explorerHidden=null, explorerFocus=0, explorerTaliAnchor=0;
 const explorerNames=["Fire · النار","Air · الهواء","Water · الماء","Earth · التراب"];
 function explorerFig(f){return Raml.classify(f)[0]+" ["+f.join("")+"]";}
 function explorerMatches(nums){return nums.length?nums.map(n=>Raml.classify(explorerChart[n])[0]+" ("+n+")").join(", "):"Not present";}
@@ -479,7 +479,7 @@ function relativeReferenceHouse(anchor,position,order=Unified.natural.slice(1)){
  return !a||!Number.isInteger(position)||position<1||position>16||order.length!==16?null:((position-a+16)%16)+1;
 }
 function referenceStrip(h,hidden,n,damir){
- const anchor=n||1, {refs}=kasaRefs(h,hidden,anchor);
+ const anchor=explorerTaliAnchor||n||1, {refs}=kasaRefs(h,hidden,n||1);
  const terminal=damirTraceEndpoint(damir);
  refs.push({id:"damir",label:"الضمير",positions:terminal?[terminal]:[],hidden:[]});
  for(const [id,label] of [["sharaf","الشرف"],["hubut","الهبوط"]])refs.push({id,label,pending:true,positions:[],hidden:[]});
@@ -508,7 +508,7 @@ function explorerDraw(){
  const segments=el("div",undefined,"chart-segments");segments.setAttribute("role","group");segments.setAttribute("aria-label","Chart view");for(const [tab,label] of [["chart","The cast"],["details","Details"]]){const b=el("button",label);b.type="button";b.dataset.chartTab=tab;b.setAttribute("aria-pressed",String(tab===chartTab));b.onclick=()=>setChartTab(tab);segments.append(b);}toolbar.append(back,segments,el("span",undefined,"chart-spacer"));root.append(toolbar,panel,detail);
  const heading=el("h3",undefined,"taskin-heading");heading.append(el("span",awtadView?"Awtad chart":"The cast"),el("strong",taskinLabel(currentTaskin)),el("span",awtadView?"تخت الأوتاد":"التخت"));detail.append(heading);const context=el("p",[$("querent").value.trim(),$("explorerQuestion").value.trim()].filter(Boolean).join(" · "),"chart-context smalltext");context.setAttribute("data-no-i18n","");if(context.textContent)detail.append(context);
  const damir=Unified.run(h,"",{});
- const viewport=el("div",undefined,"kasa-viewport"),svg=kasaChart(h,hidden,n,pos=>{explorerFocus=pos;damirMode=false;explorerDraw();},damir);viewport.onclick=e=>{if(e.target===viewport&&(explorerFocus||damirMode)){explorerFocus=0;damirMode=false;explorerDraw();}};viewport.append(svg);panel.append(viewport);
+ const viewport=el("div",undefined,"kasa-viewport"),svg=kasaChart(h,hidden,n,pos=>{if(pos&&!explorerTaliAnchor)explorerTaliAnchor=pos;explorerFocus=pos;damirMode=false;explorerDraw();},damir);viewport.onclick=e=>{if(e.target===viewport&&(explorerFocus||damirMode)){explorerFocus=0;damirMode=false;explorerDraw();}};viewport.append(svg);panel.append(viewport);
  panel.insertBefore(referenceStrip(h,hidden,n,damir),viewport);
  const layerNote=el("div",undefined,"kasa-layer-note bilingual");layerNote.append(el("span","Baɗini · hagu"),el("span","Zahiri · dama"));panel.append(layerNote);
  exHead(detail,"الأشكال المهمة · Key figures");
@@ -517,12 +517,12 @@ function explorerDraw(){
  exHead(detail,"الأوتاد · Awtad");
  group(AWTAD_HOUSES.map(n=>[n+" "+houseName(n),h[n]]));
  const actions=el("div",undefined,"awtad-actions"),btn=el("button",awtadView?"Return to first chart":"Complete Awtad chart");
- btn.type="button";btn.onclick=()=>{if(awtadView)restorePrimary();else{primaryCast={h:explorerChart,hidden:explorerHidden,focus:explorerFocus,damir:damirMode,sidiku:sidikuExpanded};explorerChart=Raml.cast(awtadMothers(explorerChart));explorerHidden=Unified.run(explorerChart,"",{}).hidden;explorerFocus=1;awtadView=true;damirMode=false;sidikuExpanded=false;chartTab="chart";explorerDraw();window.scrollTo(0,0);}};actions.append(btn);
+ btn.type="button";btn.onclick=()=>{if(awtadView)restorePrimary();else{primaryCast={h:explorerChart,hidden:explorerHidden,focus:explorerFocus,taliAnchor:explorerTaliAnchor,damir:damirMode,sidiku:sidikuExpanded};explorerChart=Raml.cast(awtadMothers(explorerChart));explorerHidden=Unified.run(explorerChart,"",{}).hidden;explorerFocus=1;explorerTaliAnchor=1;awtadView=true;damirMode=false;sidikuExpanded=false;chartTab="chart";explorerDraw();window.scrollTo(0,0);}};actions.append(btn);
  
  detail.append(actions);const recast=el("button","New casting");recast.type="button";recast.onclick=()=>showPage("input");detail.append(recast);setChartTab(chartTab);
 }
 function setChartTab(tab){chartTab=tab;const p=$("chartPanel"),d=$("chartDetails");if(p&&d){p.hidden=tab!=="chart";d.hidden=tab!=="details";if(tab==="details")d.scrollTop=0;}document.querySelectorAll("[data-chart-tab]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.chartTab===tab)));}
-function restorePrimary(){if(!primaryCast)return;explorerChart=primaryCast.h;explorerHidden=primaryCast.hidden;explorerFocus=primaryCast.focus;damirMode=primaryCast.damir;sidikuExpanded=primaryCast.sidiku;awtadView=false;primaryCast=null;chartTab="chart";explorerDraw();window.scrollTo(0,0);}
+function restorePrimary(){if(!primaryCast)return;explorerChart=primaryCast.h;explorerHidden=primaryCast.hidden;explorerFocus=primaryCast.focus;explorerTaliAnchor=primaryCast.taliAnchor||0;damirMode=primaryCast.damir;sidikuExpanded=primaryCast.sidiku;awtadView=false;primaryCast=null;chartTab="chart";explorerDraw();window.scrollTo(0,0);}
 const onKasaViewportChange=()=>{if(explorerChart)explorerDraw();};if(kasaPortrait.addEventListener)kasaPortrait.addEventListener("change",onKasaViewportChange);else if(kasaPortrait.addListener)kasaPortrait.addListener(onKasaViewportChange);
 let activeCast=0,busy=false,manualState=null,installPrompt=null;
 
@@ -531,7 +531,7 @@ const reduced=()=>globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").ma
 const sleep=ms=>new Promise(r=>setTimeout(r,reduced()?0:ms));
 function ensureActive(token){if(token!==activeCast)throw Error("Casting cancelled");}
 let castingMotherIndex=0;
-function startCast(mode){$("motherPage").dataset.mode=mode;$("motherPreview").hidden=mode==="existing";$("castingMeter").hidden=mode==="existing";$("tallyRows").hidden=mode==="existing";$("step3").disabled=true;awtadView=false;primaryCast=null;damirMode=false;sidikuExpanded=false;const token=++activeCast;currentTaskin=selectedTaskin;pendingMothers=null;$("continueCast").hidden=true;$("motherPreview").replaceChildren();drawPartial([null]);paintCastingMeter(0);showPage("mother");lockCast(true);explorerChart=null;explorerHidden=null;explorerFocus=0;exLayer="visible";exHighlight="relations";$("explorerOutput").replaceChildren();$("castingStage").hidden=false;$("manualControls").hidden=mode!=="manual";$("existingControls").hidden=mode!=="existing";$("tallyRows").replaceChildren();$("existingGrid").replaceChildren();$("castContext").textContent="";$("explorerMessage").textContent="";$("castingProgress").textContent="";return token;}
+function startCast(mode){$("motherPage").dataset.mode=mode;$("motherPreview").hidden=mode==="existing";$("castingMeter").hidden=mode==="existing";$("tallyRows").hidden=mode==="existing";$("step3").disabled=true;awtadView=false;primaryCast=null;damirMode=false;sidikuExpanded=false;const token=++activeCast;currentTaskin=selectedTaskin;pendingMothers=null;$("continueCast").hidden=true;$("motherPreview").replaceChildren();drawPartial([null]);paintCastingMeter(0);showPage("mother");lockCast(true);explorerChart=null;explorerHidden=null;explorerFocus=0;explorerTaliAnchor=0;exLayer="visible";exHighlight="relations";$("explorerOutput").replaceChildren();$("castingStage").hidden=false;$("manualControls").hidden=mode!=="manual";$("existingControls").hidden=mode!=="existing";$("tallyRows").replaceChildren();$("existingGrid").replaceChildren();$("castContext").textContent="";$("explorerMessage").textContent="";$("castingProgress").textContent="";return token;}
 function cancelCast(){++activeCast;manualState=null;lockCast(false);$("castingStage").hidden=true;$("explorerOutput").replaceChildren();$("motherPreview").replaceChildren();showPage("input");$("explorerMessage").textContent="Casting cancelled. No new chart saved.";}
 function drawPartial(h){const root=$("motherPreview");root.replaceChildren();const chart=el("div",undefined,"mother-slots");for(let i=1;i<=4;i++){const filled=Boolean(h[i]),slot=el("div",undefined,"mother-slot"+(filled?" filled":i===h.length?" current":""));slot.append(el("span",houseName(i)));if(filled)slot.append(kasaExtractionDots(h[i]));else slot.append(el("div","—","mother-placeholder"));chart.append(slot);}root.append(chart);}
 function paintCastingMeter(done){const root=$("castingMeter");root.replaceChildren();for(let i=0;i<16;i++)root.append(el("i",undefined,i<done?"done":i===done?"current":""));}
