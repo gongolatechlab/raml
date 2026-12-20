@@ -473,28 +473,27 @@ function kasaExtractionDots(fig){
  fig.forEach((v,e)=>{for(const x of v===1?[24]:[16,32])svg.append(kasaSvg("circle",{cx:x,cy:11+18*e,r:6.3,fill:"currentColor","data-element":e}));});
  return svg;
 }
-// Preview uses the stored Buzduh order until the requested Zanati sequence is verified.
-// This rotates the figure sequence, not the physical cast house positions.
-function relativeReferenceHouse(anchor,figure,order=Unified.natural.slice(1)){
- const a=order.indexOf(anchor?.join("")),b=order.indexOf(figure?.join(""));
- return a<0||b<0||order.length!==16?null:((b-a+16)%16)+1;
+// Confirmed Zanati/Bazdahu order: anchor at the Dalil’s original house, then count to the physical cast house.
+function relativeReferenceHouse(anchor,position,order=Unified.natural.slice(1)){
+ const a=order.indexOf(anchor?.join(""))+1;
+ return !a||!Number.isInteger(position)||position<1||position>16||order.length!==16?null:((position-a+16)%16)+1;
 }
 function referenceStrip(h,hidden,n,damir){
  const anchor=n||1, {refs}=kasaRefs(h,hidden,anchor);
  const terminal=damirTraceEndpoint(damir);
  refs.push({id:"damir",label:"الضمير",positions:terminal?[terminal]:[],hidden:[]});
- for(const [id,label] of [["maklub","المقلوب"],["sharaf","الشرف"],["hubut","الهبوط"]])refs.push({id,label,pending:true,positions:[],hidden:[]});
+ const maklub=madlubRef(h,hidden,anchor);refs.push({...maklub,id:"maklub",label:"المقلوب"});
+ for(const [id,label] of [["sharaf","الشرف"],["hubut","الهبوط"]])refs.push({id,label,pending:true,positions:[],hidden:[]});
  const strip=el("div",undefined,"kasa-reference-strip");
  strip.setAttribute("data-no-i18n","");
- strip.setAttribute("aria-label","Reference houses; provisional stored Buzduh sequence");
- strip.title="Preview: stored Buzduh order; not yet verified against the requested Zanati sequence.";
+ strip.setAttribute("aria-label","Relative reference houses in confirmed Zanati / Bazdahu order");
  for(const r of refs){
   const interactive=r.id==="sidiku"||r.id==="damir",tab=el(interactive?"button":"div",undefined,"reference-tab");
   if(interactive){tab.type="button";tab.setAttribute("aria-pressed",String(r.id==="sidiku"?sidikuExpanded:damirMode));tab.onclick=()=>{if(r.id==="sidiku")sidikuExpanded=!sidikuExpanded;else damirMode=!damirMode;explorerDraw();};}
   const name=el("span",r.label,"reference-name");name.style.color=refColor(r.id);
   const values=el("span",undefined,"reference-value");
-  const nums=(positions,chart)=>[...new Set(positions.map(p=>relativeReferenceHouse(h[anchor],chart?.[p])).filter(v=>v!==null))].sort((a,b)=>a-b);
-  const visible=nums(r.positions,h),inner=nums(r.hidden,hidden);
+  const nums=positions=>[...new Set(positions.map(p=>relativeReferenceHouse(h[anchor],p)).filter(v=>v!==null))].sort((a,b)=>a-b);
+  const visible=nums(r.positions),inner=nums(r.hidden);
   if(r.pending){values.textContent="—";values.title="Mapping not established";values.classList.add("reference-muted");}
   else if(visible.length||inner.length){values.textContent=[visible.length?visible.join(", "):"",inner.length?"Baɗini: "+inner.join(", "):""].filter(Boolean).join(" · ");}
   else{values.textContent="Babu, bai bayyana ba";values.classList.add("reference-muted");}
