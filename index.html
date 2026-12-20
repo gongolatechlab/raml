@@ -474,9 +474,9 @@ function kasaExtractionDots(fig){
  return svg;
 }
 // Confirmed Zanati/Bazdahu order: anchor at the Dalil’s original house, then count to the physical cast house.
-function relativeReferenceHouse(anchor,position,order=Unified.natural.slice(1)){
- const a=order.indexOf(anchor?.join(""))+1;
- return !a||!Number.isInteger(position)||position<1||position>16||order.length!==16?null:((position-a+16)%16)+1;
+function relativeReferenceHouse(anchorHouse,position){
+ if(!Number.isInteger(anchorHouse)||anchorHouse<1||anchorHouse>16||!Number.isInteger(position)||position<1||position>16)return null;
+ return ((position-anchorHouse+16)%16)+1;
 }
 function referenceStrip(h,hidden,n,damir){
  const anchor=explorerTaliAnchor||n||1, {refs}=kasaRefs(h,hidden,n||1);
@@ -491,7 +491,7 @@ function referenceStrip(h,hidden,n,damir){
   if(interactive){tab.type="button";tab.setAttribute("aria-pressed",String(r.id==="sidiku"?sidikuExpanded:damirMode));tab.onclick=()=>{if(r.id==="sidiku")sidikuExpanded=!sidikuExpanded;else damirMode=!damirMode;explorerDraw();};}
   const name=el("span",r.label,"reference-name");name.style.color=refColor(r.id);
   const values=el("span",undefined,"reference-value");
-  const nums=positions=>[...new Set(positions.map(p=>relativeReferenceHouse(h[anchor],p)).filter(v=>v!==null))].sort((a,b)=>a-b);
+  const nums=positions=>[...new Set(positions.map(p=>relativeReferenceHouse(anchor,p)).filter(v=>v!==null))].sort((a,b)=>a-b);
   const visible=nums(r.positions),inner=nums(r.hidden);
   if(r.pending){values.textContent="—";values.title="Mapping not established";values.classList.add("reference-muted");}
   else if(visible.length||inner.length){values.textContent=[visible.length?visible.join(", "):"",inner.length?"Baɗini: "+inner.join(", "):""].filter(Boolean).join(" · ");}
