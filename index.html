@@ -308,6 +308,14 @@ body:not(.casting-screen):not(.chart-screen) main.app-shell{padding-top:calc(10p
 #pastPage .archive-heading{justify-content:flex-start;gap:10px;padding-top:6px}
 #pastPage .archive-heading>div{flex:1;min-width:0}
 #pastPage .archive-heading h2{font-size:22px;overflow-wrap:anywhere}
+
+#finalPage #chartPanel .kasa-reference-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;flex:none;margin:2px 4px 4px;direction:rtl}
+.kasa-reference-strip .reference-tab{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;min-width:0;padding:3px 1px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:inherit;text-align:center;line-height:1.2}
+.kasa-reference-strip .reference-name{font-size:clamp(9px,2.5vw,13px);font-weight:700;overflow-wrap:anywhere}
+.kasa-reference-strip .reference-value{font-size:clamp(9px,2.2vw,12px);font-weight:600;min-height:2.4em;overflow-wrap:anywhere;direction:ltr}
+.kasa-reference-strip .reference-muted{color:var(--muted);font-weight:400}
+.kasa-reference-strip button.reference-tab{cursor:pointer;min-height:0;width:100%}
+.kasa-reference-strip button[aria-pressed=true]{border-bottom:2px solid var(--gold)}
 </style></head><body>
 <div id="appSplash" role="status" aria-label="Raml" data-no-i18n><div class="splash-brand"><svg class="splash-logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#101513"/><rect x="40" y="40" width="432" height="432" rx="70" fill="#19221e" stroke="#e9cb86" stroke-width="7"/><g fill="#e9cb86"><circle cx="256" cy="135" r="30"/><circle cx="256" cy="215" r="30"/><circle cx="211" cy="295" r="30"/><circle cx="301" cy="295" r="30"/><circle cx="211" cy="375" r="30"/><circle cx="301" cy="375" r="30"/></g></svg><div class="splash-wordmark">Raml</div><div class="splash-arabic" lang="ar" dir="rtl">الرمل</div><div class="splash-progress" aria-hidden="true"><i></i></div></div></div>
 <script>
@@ -465,6 +473,35 @@ function kasaExtractionDots(fig){
  fig.forEach((v,e)=>{for(const x of v===1?[24]:[16,32])svg.append(kasaSvg("circle",{cx:x,cy:11+18*e,r:6.3,fill:"currentColor","data-element":e}));});
  return svg;
 }
+// Preview uses the stored Buzduh order until the requested Zanati sequence is verified.
+// This rotates the figure sequence, not the physical cast house positions.
+function relativeReferenceHouse(anchor,figure,order=Unified.natural.slice(1)){
+ const a=order.indexOf(anchor?.join("")),b=order.indexOf(figure?.join(""));
+ return a<0||b<0||order.length!==16?null:((b-a+16)%16)+1;
+}
+function referenceStrip(h,hidden,n,damir){
+ const anchor=n||1, {refs}=kasaRefs(h,hidden,anchor);
+ const terminal=damirTraceEndpoint(damir);
+ refs.push({id:"damir",label:"الضمير",positions:terminal?[terminal]:[],hidden:[]});
+ for(const [id,label] of [["maklub","المقلوب"],["sharaf","الشرف"],["hubut","الهبوط"]])refs.push({id,label,pending:true,positions:[],hidden:[]});
+ const strip=el("div",undefined,"kasa-reference-strip");
+ strip.setAttribute("data-no-i18n","");
+ strip.setAttribute("aria-label","Reference houses; provisional stored Buzduh sequence");
+ strip.title="Preview: stored Buzduh order; not yet verified against the requested Zanati sequence.";
+ for(const r of refs){
+  const interactive=r.id==="sidiku"||r.id==="damir",tab=el(interactive?"button":"div",undefined,"reference-tab");
+  if(interactive){tab.type="button";tab.setAttribute("aria-pressed",String(r.id==="sidiku"?sidikuExpanded:damirMode));tab.onclick=()=>{if(r.id==="sidiku")sidikuExpanded=!sidikuExpanded;else damirMode=!damirMode;explorerDraw();};}
+  const name=el("span",r.label,"reference-name");name.style.color=refColor(r.id);
+  const values=el("span",undefined,"reference-value");
+  const nums=(positions,chart)=>[...new Set(positions.map(p=>relativeReferenceHouse(h[anchor],chart?.[p])).filter(v=>v!==null))].sort((a,b)=>a-b);
+  const visible=nums(r.positions,h),inner=nums(r.hidden,hidden);
+  if(r.pending){values.textContent="—";values.title="Mapping not established";values.classList.add("reference-muted");}
+  else if(visible.length||inner.length){values.textContent=[visible.length?visible.join(", "):"",inner.length?"Baɗini: "+inner.join(", "):""].filter(Boolean).join(" · ");}
+  else{values.textContent="Babu, bai bayyana ba";values.classList.add("reference-muted");}
+  tab.append(name,values);strip.append(tab);
+ }
+ return strip;
+}
 function explorerDraw(){
  const root=$("explorerOutput");root.replaceChildren();if(!explorerChart)return;
  const h=explorerChart,hidden=explorerHidden,n=explorerFocus,{facts,refs}=kasaRefs(h,hidden,n);
@@ -474,7 +511,7 @@ function explorerDraw(){
  const heading=el("h3",undefined,"taskin-heading");heading.append(el("span",awtadView?"Awtad chart":"The cast"),el("strong",taskinLabel(currentTaskin)),el("span",awtadView?"تخت الأوتاد":"التخت"));detail.append(heading);const context=el("p",[$("querent").value.trim(),$("explorerQuestion").value.trim()].filter(Boolean).join(" · "),"chart-context smalltext");context.setAttribute("data-no-i18n","");if(context.textContent)detail.append(context);
  const damir=Unified.run(h,"",{});
  const viewport=el("div",undefined,"kasa-viewport"),svg=kasaChart(h,hidden,n,pos=>{explorerFocus=pos;damirMode=false;explorerDraw();},damir);viewport.onclick=e=>{if(e.target===viewport&&(explorerFocus||damirMode)){explorerFocus=0;damirMode=false;explorerDraw();}};viewport.append(svg);panel.append(viewport);
- const legend=el("div",undefined,"kasa-legend");for(const r of refs.filter(r=>r.positions.length||r.hidden.length)){const label=el("span",r.label);label.style.color=refColor(r.id);legend.append(label);}panel.append(legend);
+ panel.insertBefore(referenceStrip(h,hidden,n,damir),viewport);
  const layerNote=el("div",undefined,"kasa-layer-note bilingual");layerNote.append(el("span","Baɗini · hagu"),el("span","Zahiri · dama"));panel.append(layerNote);
  exHead(detail,"الأشكال المهمة · Key figures");
  function group(entries){const grid=el("div",undefined,"extraction-grid");for(const [label,fig,color] of entries){const box=el("div",undefined,"extraction-card");box.append(el("span",label,"extraction-label"),kasaExtractionDots(fig));if(color){box.style.color=color;box.style.borderColor=color;}grid.append(box);}detail.append(grid);}
